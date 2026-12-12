@@ -65,6 +65,20 @@
     });
   });
 
+  // Support: Ko-fi first (most visitors aren't in Syria), ShamCash second. Put the Ko-fi page URL here when it exists.
+  var KOFI_URL = '';
+  var tk = document.getElementById('tabKofi'), ts = document.getElementById('tabSham');
+  var pk = document.getElementById('payKofi'), ps = document.getElementById('paySham'), qr = document.getElementById('shamQr');
+  function pay(sham) { tk.setAttribute('aria-selected', !sham); ts.setAttribute('aria-selected', sham); pk.hidden = sham; ps.hidden = !sham; qr.hidden = !sham; }
+  tk.addEventListener('click', function () { pay(false); }); ts.addEventListener('click', function () { pay(true); });
+  document.getElementById('toSham').addEventListener('click', function () { pay(true); ts.focus(); });
+  if (KOFI_URL) { var kb = document.getElementById('kofiBtn'); kb.href = KOFI_URL; kb.hidden = false; document.getElementById('kofiSoon').hidden = true; }
+  document.getElementById('copySham').addEventListener('click', function (e) {
+    var b = e.currentTarget, a = document.getElementById('shamAddr').textContent.trim();
+    var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy address'; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(a).then(done, done); else done();
+  });
+
   // RATL card: a recitation waveform, drawn once.
   var g = document.querySelector('.ratl-art g');
   if (g) {
