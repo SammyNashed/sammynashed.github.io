@@ -36,7 +36,10 @@
   addEventListener('resize', function () { var c = cur; cur = undefined; mark(c); });
   links.concat([].slice.call(document.querySelectorAll('a[href^="#"]:not(.tabs a)'))).forEach(function (l) {
     l.addEventListener('click', function (e) {
-      var id = l.getAttribute('href').slice(1), t = id === 'top' ? null : document.getElementById(id);
+      // Read the address at click time: a link that was '#' at load (the Ko-fi button) may point elsewhere now.
+      var href = l.getAttribute('href') || '';
+      if (href.charAt(0) !== '#' || href.length < 2) return;
+      var id = href.slice(1), t = id === 'top' ? null : document.getElementById(id);
       e.preventDefault();
       if (links.indexOf(l) >= 0) { mark(id); lock = Date.now() + 1200; }
       scrollTo({ top: t ? t.getBoundingClientRect().top + scrollY - 70 : 0, behavior: calm ? 'auto' : 'smooth' });
