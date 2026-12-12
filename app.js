@@ -66,7 +66,7 @@
   });
 
   // Support: Ko-fi first (most visitors aren't in Syria), ShamCash second. Put the Ko-fi page URL here when it exists.
-  var KOFI_URL = '';
+  var KOFI_URL = 'https://ko-fi.com/sammy29944';
   var tk = document.getElementById('tabKofi'), ts = document.getElementById('tabSham');
   var pk = document.getElementById('payKofi'), ps = document.getElementById('paySham'), qr = document.getElementById('shamQr');
   function pay(sham) { tk.setAttribute('aria-selected', !sham); ts.setAttribute('aria-selected', sham); pk.hidden = sham; ps.hidden = !sham; qr.hidden = !sham; }
