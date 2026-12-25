@@ -1,95 +1,132 @@
-(function () {
-  var root = document.documentElement; root.classList.add('js');
-  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var mq = document.querySelector('.marquee'); if (mq) mq.innerHTML += mq.innerHTML.replace(/<li>/g, '<li aria-hidden="true">');
+/* The wheel. Positive slice index = that slice sits clockwise from the top, so showing it turns the disc back. */
+const slices = [['Folio', '#folio'], ['Emran', '#emran'], ['Chess 2.0', '#chess'], ['RATL', '#ratl'], ['Choose Your Fate', '#fate'], ['Rota', '#rota'], ['Paradox', '#paradox'], ['WhatsApp theme', '#whatsapp'], ['Trichyguard', '#trichy'], ['Quiet Tab', '#quiet']];
+const wheel = $('#wheel'), disc = $('#disc'), hubName = $('#hubName'), hubLink = $('#hubLink'), STEP = 36;
+let angle = 0, vel = 0, target = 0, frame = 0, last = 0, shown = 0, drag = null;
+const mod = (n, m) => ((n % m) + m) % m;
+const sliceAt = a => mod(Math.round(-a / STEP), slices.length);
 
-  // Reveal: things rise in as they arrive, siblings slightly staggered.
-  var rv = [].slice.call(document.querySelectorAll('.rv'));
-  rv.forEach(function (el) {
-    var sib = [].slice.call(el.parentNode.children).filter(function (c) { return c.classList.contains('rv'); });
-    el.style.setProperty('--d', Math.min(sib.indexOf(el), 5) * 0.07 + 's');
-  });
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-  }, { rootMargin: '0px 0px -8% 0px' });
-  rv.forEach(function (el) { io.observe(el); });
-
-  // The page takes the colour of the project on screen, like Folio takes your wallpaper's.
-  var secs = [].slice.call(document.querySelectorAll('[data-acc]'));
-  var tabs = document.querySelector('.tabs'), glide = tabs.querySelector('.glide'), links = [].slice.call(tabs.querySelectorAll('a'));
-  var cur, lock = 0;
-  function mark(id) {
-    if (id === cur) return; cur = id;
-    var on = null;
-    links.forEach(function (l) { var y = l.getAttribute('href') === '#' + id; l.classList.toggle('on', y); if (y) on = l; });
-    if (!on) { glide.style.opacity = 0; return; }
-    glide.style.opacity = 1; glide.style.width = on.offsetWidth + 'px'; glide.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+function paint() {
+  disc.style.transform = `rotate(${angle}deg)`;
+  const now = sliceAt(angle);
+  if (now === shown) return;
+  shown = now;
+  hubName.textContent = slices[now][0];
+  hubLink.href = slices[now][1];
+  if (!calm && !drag) hubName.animate([{ transform: 'translateY(70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' });
+}
+function tick(t) {
+  let dt = Math.min(32, t - last) / 1000; last = t;
+  for (; dt > 0; dt -= .004) {           // small fixed steps: same feel at 60 and 165 Hz
+    const h = Math.min(.004, dt);
+    vel += (-90 * (angle - target) - 19 * vel) * h;   // critically damped, so it lands without bouncing
+    angle += vel * h;
   }
-  function spy() {
-    var mid = innerHeight * .45, act = secs[0];
-    secs.forEach(function (s) { if (s.getBoundingClientRect().top <= mid) act = s; });
-    document.body.style.setProperty('--acc', act.dataset.acc);
-    if (Date.now() > lock) mark(act.id || null);
+  if (Math.abs(angle - target) < .02 && Math.abs(vel) < .5) { angle = target; vel = 0; frame = 0; paint(); return; }
+  paint();
+  frame = requestAnimationFrame(tick);
+}
+function settle(to) {
+  target = to;
+  if (calm) { angle = to; vel = 0; paint(); return; }
+  if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+}
+const turn = n => settle((Math.round(target / STEP) - n) * STEP);
+$('#next').onclick = () => turn(1);
+$('#prev').onclick = () => turn(-1);
+wheel.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') turn(1); else if (e.key === 'ArrowLeft') turn(-1); else return;
+  e.preventDefault();
+});
+const degAt = (e, c) => Math.atan2(e.clientX - c.x, c.y - e.clientY) * 180 / Math.PI;
+wheel.addEventListener('pointerdown', e => {
+  if (e.button || e.target.closest('.hub')) return;
+  const b = wheel.getBoundingClientRect(), c = { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+  cancelAnimationFrame(frame); frame = 0; vel = 0;
+  drag = { id: e.pointerId, c, prev: degAt(e, c), t: e.timeStamp, moved: 0, queued: 0 };
+  wheel.setPointerCapture(e.pointerId); wheel.classList.add('held');
+});
+wheel.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = degAt(e, drag.c); let step = d - drag.prev;
+  if (step > 180) step -= 360; else if (step < -180) step += 360;
+  const dt = Math.max(1, e.timeStamp - drag.t);
+  vel = vel * .6 + (step / dt * 1000) * .4;
+  drag.prev = d; drag.t = e.timeStamp; drag.moved += Math.abs(step); angle += step;
+  if (!drag.queued) drag.queued = requestAnimationFrame(() => { if (drag) { drag.queued = 0; paint(); } });
+});
+function drop(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { moved, prev, t } = drag; drag = null; wheel.classList.remove('held');
+  if (moved < 1.2 && e.type === 'pointerup') {           // a click: bring that slice up, or open it if it is already up
+    const off = Math.round(prev / STEP);
+    if (!off) location.hash === slices[shown][1] ? go(slices[shown][1]) : hubLink.click();
+    else settle((Math.round(angle / STEP) - off) * STEP);
+    return;
   }
-  addEventListener('scroll', function () { requestAnimationFrame(spy); }, { passive: true });
-  addEventListener('resize', function () { var c = cur; cur = undefined; mark(c); });
-  links.concat([].slice.call(document.querySelectorAll('a[href^="#"]:not(.tabs a)'))).forEach(function (l) {
-    l.addEventListener('click', function (e) {
-      // Read the address at click time: a link that was '#' at load (the Ko-fi button) may point elsewhere now.
-      var href = l.getAttribute('href') || '';
-      if (href.charAt(0) !== '#' || href.length < 2) return;
-      var id = href.slice(1), t = id === 'top' ? null : document.getElementById(id);
-      e.preventDefault();
-      if (links.indexOf(l) >= 0) { mark(id); lock = Date.now() + 1200; }
-      scrollTo({ top: t ? t.getBoundingClientRect().top + scrollY - 70 : 0, behavior: calm ? 'auto' : 'smooth' });
-    });
-  });
-  spy();
+  if (e.timeStamp - t > 90) vel = 0;
+  vel = Math.max(-1400, Math.min(1400, vel));
+  settle(Math.round((angle + vel * .28) / STEP) * STEP);
+}
+wheel.addEventListener('pointerup', drop);
+wheel.addEventListener('pointercancel', drop);
 
-  // Videos play only while on screen.
-  var vio = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { var v = e.target; if (e.isIntersecting && !calm) { v.preload = 'auto'; v.play().catch(function () {}); } else v.pause(); });
-  }, { threshold: .25 });
-  document.querySelectorAll('video').forEach(function (v) { vio.observe(v); });
+/* Folders are sticky, so a plain #link cannot find them once they are stacked. */
+const stack = $('#stack'), folders = $$('.folder');
+function go(hash) {
+  const i = folders.findIndex(f => '#' + f.id === hash);
+  if (i < 0) return false;
+  const top = stack.getBoundingClientRect().top + scrollY + i * folders[0].offsetHeight - parseFloat(getComputedStyle(folders[0]).top);
+  scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
+  return true;
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (a && go(a.getAttribute('href'))) { e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); }
+});
+if (location.hash) addEventListener('load', () => go(location.hash));
 
-  // Folio's film switcher: cross-fade to the picked feature.
-  var vid = document.getElementById('folioVid'), fb = [].slice.call(document.querySelectorAll('.films button'));
-  fb.forEach(function (b) {
-    b.addEventListener('click', function () {
-      if (b.getAttribute('aria-selected') === 'true') return;
-      fb.forEach(function (x) { x.setAttribute('aria-selected', x === b); });
-      vid.classList.add('swap');
-      setTimeout(function () {
-        vid.poster = b.dataset.poster; vid.src = b.dataset.src;
-        vid.play().catch(function () {});
-        vid.classList.remove('swap');
-      }, 320);
-    });
-  });
+/* Wallpapers: the new one is decoded before it fades in, so the fade never hitches. */
+const walls = $('.walls'), folio = $('.folio');
+$$('.picker button').forEach(b => b.onclick = async () => {
+  const k = b.dataset.wall;
+  $$('.picker button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  let img = $(`img[src="img/w-${k}.webp"]`, walls);
+  if (!img) { img = new Image(1920, 1200); img.alt = ''; img.src = `img/w-${k}.webp`; await img.decode().catch(() => {}); walls.append(img); img.offsetWidth; }
+  folio.dataset.wall = k;
+  if (b.getAttribute('aria-pressed') !== 'true') return;
+  $$('img', walls).forEach(x => x.classList.toggle('on', x === img));
+});
 
-  // Support: Ko-fi first (most visitors aren't in Syria), ShamCash second. Put the Ko-fi page URL here when it exists.
-  var KOFI_URL = 'https://ko-fi.com/sammynashed';
-  var tk = document.getElementById('tabKofi'), ts = document.getElementById('tabSham');
-  var pk = document.getElementById('payKofi'), ps = document.getElementById('paySham'), qr = document.getElementById('shamQr');
-  function pay(sham) { tk.setAttribute('aria-selected', !sham); ts.setAttribute('aria-selected', sham); pk.hidden = sham; ps.hidden = !sham; qr.hidden = !sham; }
-  tk.addEventListener('click', function () { pay(false); }); ts.addEventListener('click', function () { pay(true); });
-  document.getElementById('toSham').addEventListener('click', function () { pay(true); ts.focus(); });
-  if (KOFI_URL) { var kb = document.getElementById('kofiBtn'); kb.href = KOFI_URL; kb.hidden = false; document.getElementById('kofiSoon').hidden = true; }
-  document.getElementById('copySham').addEventListener('click', function (e) {
-    var b = e.currentTarget, a = document.getElementById('shamAddr').textContent.trim();
-    var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy address'; }, 1600); };
-    if (navigator.clipboard) navigator.clipboard.writeText(a).then(done, done); else done();
-  });
+/* Films: only the one on screen plays. */
+const film = $('#film');
+$$('[data-feat]').forEach(b => b.onclick = () => {
+  if (b.getAttribute('aria-pressed') === 'true') return;
+  $$('[data-feat]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  film.poster = `img/feat-${b.dataset.feat}.webp`; film.parentNode.style.backgroundImage = `url(img/feat-${b.dataset.feat}.webp)`; film.src = `img/feat-${b.dataset.feat}.mp4`;
+  film.setAttribute('aria-label', 'Folio: ' + b.textContent);
+  if (!calm) film.play().catch(() => {});
+});
+/* Starting a video wakes the hardware decoder, which can freeze Chrome for half a second.
+   So a film never starts while the page is moving, only once it rests. */
+const due = new Set(); let rest = 0;
+const startDue = () => { rest = 0; due.forEach(v => v.play().catch(() => {})); due.clear(); };
+const wait = () => { clearTimeout(rest); rest = setTimeout(startDue, 180); };
+addEventListener('scroll', () => { if (due.size) wait(); }, { passive: true });
+const plays = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting && !calm) { due.add(e.target); wait(); } else { due.delete(e.target); e.target.pause(); }
+}), { threshold: .35 });
+$$('[data-play]').forEach(v => plays.observe(v));
 
-  // RATL card: a recitation waveform, drawn once.
-  var g = document.querySelector('.ratl-art g');
-  if (g) {
-    var n = 60, html = '';
-    for (var i = 0; i < n; i++) {
-      var h = 10 + Math.abs(Math.sin(i * .55) * Math.cos(i * .13)) * 90 + (i % 7) * 2;
-      html += '<rect x="' + (i * 4) + '" y="' + (60 - h / 2) + '" width="2.4" height="' + h + '" rx="1.2"><animate attributeName="height" values="' + h + ';' + (h * .45) + ';' + h + '" dur="' + (1.4 + (i % 5) * .2) + 's" repeatCount="indefinite"/><animate attributeName="y" values="' + (60 - h / 2) + ';' + (60 - h * .225) + ';' + (60 - h / 2) + '" dur="' + (1.4 + (i % 5) * .2) + 's" repeatCount="indefinite"/></rect>';
-    }
-    if (!calm) g.innerHTML = html; else g.innerHTML = html.replace(/<animate[^>]*\/>/g, '');
-  }
-})();
+const live = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('live', e.isIntersecting)));
+$$('[data-live]').forEach(x => live.observe(x));
+const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: .05 });
+$$('[data-r],[data-card]').forEach(x => seen.observe(x));
+
+$('#copySham').onclick = async e => {
+  const b = e.currentTarget, a = $('#shamAddr');
+  try { await navigator.clipboard.writeText(a.textContent); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy address', 1600); }
+  catch { getSelection().selectAllChildren(a); }
+};
