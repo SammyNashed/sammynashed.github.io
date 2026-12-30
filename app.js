@@ -130,3 +130,18 @@ $('#copySham').onclick = async e => {
   try { await navigator.clipboard.writeText(a.textContent); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy address', 1600); }
   catch { getSelection().selectAllChildren(a); }
 };
+
+/* pictures: fetch them all once the page is up, and hold their space (no alt text) until they arrive */
+{
+  const lazy = [...document.querySelectorAll('img[loading="lazy"]')];
+  for (const im of lazy) {
+    if (im.complete && im.naturalWidth) continue;
+    im.style.aspectRatio = im.getAttribute('width') + '/' + im.getAttribute('height');
+    im.style.color = 'transparent';
+    const done = () => { im.style.aspectRatio = im.style.color = ''; };
+    im.addEventListener('load', done, { once: true });
+    im.addEventListener('error', done, { once: true });
+  }
+  const all = () => lazy.forEach(im => { im.loading = 'eager'; });
+  if (document.readyState === 'complete') all(); else addEventListener('load', all, { once: true });
+}
