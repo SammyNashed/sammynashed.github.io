@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How I built Folio · Sammy</title>
+<meta name="description" content="How Folio, a web browser built on Firefox, went from a first build on November 19, 2026 to over 12,000 downloads: the problems, the fixes and the measurements.">
+<meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
+<meta name="theme-color" content="#edccbe">
+<link rel="canonical" href="https://sammynashed.github.io/folio-story.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://sammynashed.github.io/folio-story.html">
+<meta property="og:title" content="How I built Folio">
+<meta property="og:description" content="The problems, the fixes and the measurements behind a web browser built on Firefox.">
+<meta property="og:image" content="https://sammynashed.github.io/img/og.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/touch.png">
+<link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="story.css">
+</head>
+<body class="story">
+<header>
+  <nav class="nav" aria-label="Main"><a class="skip" href="#story">Skip to the story</a>
+    <a class="me" href="./"><img src="img/logo.webp" alt="" width="36" height="36">Sammy</a>
+    <div class="nav-links"><a href="./#folio">Folio</a><a href="./#emran">Emran</a><a href="./#more">More</a><a href="./#about">About</a></div>
+    <a class="nav-gh" href="https://github.com/folio-browser">GitHub</a>
+  </nav>
+  <h1>How I built Folio</h1>
+  <p class="lead">Folio is a web browser built on Firefox, for Windows, Linux and Android. I made the first build on November 19, 2026. By December 30 it had been downloaded over 12,000 times.</p>
+</header>
+<main id="story">
+  <img class="wide" src="img/folio-sunset.webp" alt="A Folio window coloured by a sunset wallpaper" width="1440" height="900" fetchpriority="high">
+
+  <ol class="dates" aria-label="Releases">
+    <li><b>Nov 19</b>First build</li>
+    <li><b>Nov 27</b>First public beta, Windows and Linux</li>
+    <li><b>Dec 17</b>First Android beta</li>
+    <li><b>Dec 18</b>Encrypted sync, and Claude in Folio</li>
+    <li><b>Dec 21</b>Mods anyone can make</li>
+    <li><b>Dec 22</b>Opens on Ubuntu, Debian and Fedora</li>
+  </ol>
+
+  <section class="part">
+    <h2>Why a browser</h2>
+    <div>
+      <p>I wanted tabs in a sidebar, work and home kept apart, ads blocked from the first minute, and a browser that matched my wallpaper. I couldn't find one that did all of it, so I started from Firefox's source code and changed it.</p>
+      <p>I decide what Folio does and how it should feel, and I test it every day. I write the code together with Claude, an AI model. That is how one person can work on a browser for three systems. It also means nothing counts as done because it looks right in the code. It has to be measured, or tried in a real window.</p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>The sidebar that never slept</h2>
+    <div>
+      <p>Folio used the processor even when nobody was touching it. I recorded what the main process did for 45 seconds and counted who kept waking it.</p>
+      <p>The cause was mine. A small timer in the sidebar started itself again every time it finished, 20 times a second, forever. It now runs only while it has something to do.</p>
+      <figure><figcaption>Processor time used in 45 idle seconds, main thread</figcaption><p class="bar" style="--w:100%"><i class="before"></i><b>129 ms</b> before</p><p class="bar" style="--w:21.7%"><i></i><b>28 ms</b> after this and other idle fixes</p></figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>It only opened on systems like mine</h2>
+    <div>
+      <p>On my laptop, every Linux release worked. On Ubuntu, Debian and Fedora, none of them opened. I had built Folio against the newest system libraries, and it asked every computer for the same ones.</p>
+      <p>I rebuilt it against much older libraries, then opened it on fresh copies of Ubuntu 22.04 and 24.04, Debian 12 and 13, Fedora and openSUSE before releasing it. Those systems are now part of the test.</p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>Windows, from a Linux laptop</h2>
+    <div>
+      <p>I build the Windows version on Linux too, with a compiler that writes Windows programs. A build that finishes proves very little, so each one is now installed and clicked through on real Windows machines in the cloud, including the update from the version people already have.</p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>Making it lighter</h2>
+    <div>
+      <p>To compare browsers fairly, I recorded eight busy sites once and replayed the same pages to each browser, five rounds each. Of the six Firefox-based browsers, Folio used the least memory.</p>
+      <figure><figcaption>Memory with eight sites open, December 16, 2026</figcaption>
+        <p class="bar" style="--w:76.1%"><i></i><b>1,185 MB</b> Folio 0.3b</p>
+        <p class="bar soft" style="--w:78.9%"><i></i><b>1,229 MB</b> Waterfox</p>
+        <p class="bar soft" style="--w:81.3%"><i></i><b>1,266 MB</b> LibreWolf</p>
+        <p class="bar soft" style="--w:84.3%"><i></i><b>1,312 MB</b> Floorp</p>
+        <p class="bar soft" style="--w:88.6%"><i></i><b>1,379 MB</b> Firefox</p>
+        <p class="bar soft" style="--w:100%"><i></i><b>1,557 MB</b> Zen</p>
+      </figure>
+      <p>Folio doesn't win everything. In an earlier test, Chrome, Brave and every other Chromium browser used less memory than Folio. Both results are public, with the raw numbers and the scripts, so anyone can repeat them.</p>
+      <p class="go"><a class="btn" href="https://folio-browser.github.io/benchmarks">See every result</a></p>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>What it taught me</h2>
+    <div>
+      <p>"It works on my computer" is where testing starts. Measure before changing anything, because the slow part is rarely the one you suspect. And publish the results you lose, too.</p>
+      <p class="go"><a class="btn" href="https://folio-browser.github.io">Get Folio</a><a href="https://github.com/folio-browser/desktop">Read the source</a><a href="mailto:nashedsammy@gmail.com">Email me</a></p>
+    </div>
+  </section>
+</main>
+<footer class="foot"><div class="foot-row"><p>Built by hand, no trackers on this page.</p><p><a href="./">All my work</a><a href="mailto:nashedsammy@gmail.com">Email</a><a href="https://www.linkedin.com/in/sammy-nashed">LinkedIn</a><a href="https://github.com/SammyNashed">GitHub</a></p></div></footer>
+</body>
+</html>

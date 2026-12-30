@@ -1,0 +1,23 @@
+/* folio-story.html only; tokens and shared parts come from style.css */
+.story header{padding:0 var(--m)}
+.story h1{display:block;white-space:normal;font-size:clamp(3.4rem,11.6vw,15rem);line-height:.98;margin-top:clamp(24px,3vw,56px)}
+.story .lead{font-size:var(--lead);line-height:1.4;max-width:34em;margin:clamp(20px,2.4vw,40px) 0 clamp(36px,4vw,64px)}
+.wide{width:100%;aspect-ratio:16/9;object-fit:cover}
+.dates{list-style:none;margin:0;padding:clamp(40px,4vw,64px) var(--m) 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:28px 24px}
+.dates b{display:block;font:400 var(--lead)/1.2 var(--display);text-transform:uppercase;margin-bottom:6px}
+.part{padding:clamp(72px,8.5vw,140px) var(--m) 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px clamp(24px,5vw,90px);align-items:start}
+.part h2{font-size:clamp(2.2rem,1.2rem + 3.4vw,4.4rem)}
+.part p{max-width:36em}
+.part div>p+p{margin-top:1em}
+.part figure{margin:36px 0}
+.part .bar{max-width:none}
+.part .bar i{height:clamp(24px,2.4vw,38px)}
+.part .bar i.before{background:#d9a797}
+.part .go{margin-top:28px}
+.story .foot{margin-top:var(--gap)}
+.story .foot-row{padding-bottom:clamp(48px,5vw,80px)}
+@media (max-width:900px){
+  .part{grid-template-columns:minmax(0,1fr)}
+  .dates{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wide{aspect-ratio:16/10}
+}
